@@ -72,19 +72,31 @@ function copyDir(from: string, to: string): string[] {
 
 const dashFiles = copyDir(join(here, 'dashboard'), join(out, 'dashboard'));
 if (dashFiles.length === 0) fail('dashboard/ holds no files: hand in index.html, app.css and app.js');
+if (!dashFiles.includes('index.html')) fail('dashboard/ holds no index.html: the page is what the judge reads');
 const shots = copyDir(join(here, 'screenshots'), join(out, 'screenshots'));
 if (shots.length < 3) {
   fail(`screenshots/ holds ${shots.length} image${shots.length === 1 ? '' : 's'}: hand in 3, the board, a detail view and a filtered view`);
 }
 for (const name of shots) {
   if (!SHOT_NAME.test(name)) fail(`screenshots/${name}: a name is letters, digits and . _ -, 1 to 128 characters`);
+  // Fail fast on a file that is not a whole PNG or JPEG, instead of letting buildDossier refuse it.
+  const head = readFileSync(join(out, 'screenshots', name)).subarray(0, 4);
+  const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+  const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+  if (!isPng && !isJpeg) fail(`screenshots/${name}: not a whole PNG or JPEG`);
 }
 
 // The dossier is written last: the scorer rebuilds it from this /output and compares bytes.
+const dossierPath = join(out, 'dossier.json');
 writeFileSync(
-  join(out, 'dossier.json'),
+  dossierPath,
   buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: DASHBOARD_CAPS }),
 );
+// The gate refuses a dossier past 1.5 MiB, so check the size here instead of learning it at the gate.
+const DOSSIER_GATE_MAX_BYTES = 1_572_864;
+if (statSync(dossierPath).size > DOSSIER_GATE_MAX_BYTES) {
+  fail(`dossier.json is ${statSync(dossierPath).size} bytes, over the gate's ${DOSSIER_GATE_MAX_BYTES}: shrink the screenshots`);
+}
 
 process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +

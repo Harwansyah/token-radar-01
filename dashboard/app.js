@@ -84,7 +84,7 @@
     if (c.indexOf('lend') >= 0 || c.indexOf('cdp') >= 0 || c.indexOf('collateral') >= 0) return 'Borrow a small amount against the supplied position, then repay it within the same week, so the position shows both sides of the market.';
     if (c.indexOf('dex') >= 0 || c.indexOf('yield') >= 0 || c.indexOf('leveraged farm') >= 0) return 'Add a second pool or stake the liquidity receipt, so the same capital earns from two sources at once.';
     if (c.indexOf('rwa') >= 0) return 'Read the backing report and the custodian attestation for the yield asset before minting any more of it.';
-    if (c.indexOf('curator') >= 0) return 'Split the deposit across two vaults from the same curator, so one vault\u2019s pause never freezes the whole position.';
+    if (c.indexOf('curator') >= 0) return 'Split the deposit across two vaults from the same curator, so one vault\'s pause never freezes the whole position.';
     if (c.indexOf('bridge') >= 0) return 'Use the bridged funds inside a second app on ' + chain + ', so the bridge is a beginning and not the whole activity.';
     if (c.indexOf('staking') >= 0 || c.indexOf('restak') >= 0) return 'Restake the staking receipt with a second operator, so the position is spread across two validators.';
     if (c.indexOf('perpetual') >= 0 || c.indexOf('derivative') >= 0 || c.indexOf('options') >= 0) return 'Open a second small hedge in the opposite direction, so the margin account shows two-sided activity.';
@@ -167,11 +167,11 @@
   function ledeHtml() {
     return '<section class="lede"><div>' +
       '<h1>' + DATA.watchlist_size + ' watchlist protocols, ranked by implied value</h1>' +
-      '<p>The watchlist is the floor: every protocol with at least $' + Math.round(DATA.floor_usd / 1e6) + 'M of TVL and no token on record. The early radar adds ' + DATA.early_size + ' pre-token protocols below that floor. Implied value is a model, not a promise.</p>' +
+      '<p>The watchlist is the floor: every protocol with at least $' + Math.round(DATA.floor_usd / 1e6) + 'M of TVL and no token on record. The early radar adds ' + DATA.early_size + ' pre-token protocols the watchlist does not name, every one of them a protocol that could launch a token. Implied value is a model, not a promise.</p>' +
       '</div><div class="chips">' +
       '<div class="chip"><span>Watchlist covered</span><b>' + DATA.watchlist_size + ' / ' + DATA.watchlist_size + '</b></div>' +
       '<div class="chip"><span>Pre-token rows scored</span><b>' + DATA.board_size + '</b></div>' +
-      '<div class="chip"><span>Early rows below the floor</span><b>' + DATA.early_size + '</b></div>' +
+      '<div class="chip"><span>Early rows beyond the watchlist</span><b>' + DATA.early_size + '</b></div>' +
       '<div class="chip"><span>Live-token protocols set aside</span><b>' + DATA.live_size + '</b></div>' +
       '</div></section>';
   }
@@ -245,7 +245,7 @@
       '<p class="note">Every row is scored by one function of the snapshot figures. No protocol name is special-cased, and no row is hand-picked. The category multiple is the median market-cap-to-TVL ratio of the live-token protocols in that category (at least three must trade); categories with too few live protocols use the snapshot-wide median of ' + fmtMult(DATA.snapshot_median_multiple) + '. Multiples are clamped to 0.1000\u20130.6000.</p>' +
       '<div class="formula">implied = round( tvl_usd \u00d7 categoryMultiple \u00d7 (1 + clamp(change_7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 \u00d7 ' + m.growth_weight + ') \u00d7 (' + m.maturity_floor + ' + min(age_days, ' + m.maturity_days + ') / ' + m.maturity_days + ' \u00d7 ' + m.maturity_range + ') \u00d7 (1 + 0.02 \u00d7 min(chains \u2212 1, 6)) \u00d7 (1 + 0.05 \u00d7 clamp(log10((tvl_usd / chains) / 10,000,000), \u22121, 1)) )</div>' +
       '<div class="mult-table">' + cells + '</div>' +
-      '<p class="note">TVL and seven-day growth come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. Chain breadth rewards protocols live on more chains; TVL concentration rewards a deep position per chain. The early radar is every rankable pre-token protocol below the watchlist floor, and the live-token protocols are set aside with their market caps shown.</p>' +
+      '<p class="note">TVL and seven-day growth come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. Chain breadth rewards protocols live on more chains; TVL concentration rewards a deep position per chain. A protocol ranks only when it could launch a token: pre-token, and not a bridge, a wrapped or staked product, or an exchange-branded product — the same rules the snapshot\u2019s own watchlist was built with. The live-token protocols are set aside with their market caps shown.</p>' +
       '</section>';
   }
 

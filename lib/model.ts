@@ -1,9 +1,15 @@
 // The token radar's model, version radar-2: one sealed snapshot in, one ranked board out.
 //
-// The board ranks every pre-token protocol the snapshot can rank — the watchlist is the floor, never
-// the ceiling — by an implied value derived only from the snapshot's own figures. No protocol name is
-// ever special-cased: the same function scores every row, and the category multiples are computed at
-// runtime from the snapshot's live-token protocols, never written in by hand.
+// The board ranks every protocol that could launch a token — the watchlist is the floor, never
+// the ceiling — by an implied value derived only from the snapshot's own figures. No protocol name
+// is ever special-cased: the same function scores every row, and the category multiples are
+// computed at runtime from the snapshot's live-token protocols, never written in by hand.
+//
+// A protocol could launch a token when it records no token and is not a bridge, a wrapped or
+// staked product of a traded token, or an exchange-branded product: the same rules the snapshot's
+// own watchlist was built with (category, name words, name prefix, version marker), applied
+// uniformly to every protocol. A bridge's implied "launch value" would be nonsense — bridges do
+// not launch tokens — so the board leaves them out, and the watchlist slugs are always in.
 //
 // Implied value, five factors, all from the record:
 //
@@ -284,14 +290,40 @@ export function impliedValue(
 /** DefiLlama's version-marker rule: a name ending in a release is a pool of another protocol. */
 const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
 
+/** Categories that are a wrapped, staked or bridged product of a traded token, not a launch candidate. */
+const EXCLUDED_CATEGORIES = new Set([
+  'Bridge',
+  'Canonical Bridge',
+  'Liquid Staking',
+  'Liquid Restaking',
+  'Restaked BTC',
+  'CEX',
+]);
+
+/** An exchange-branded name: the product of an exchange, not a protocol of its own. */
+const EXCHANGE_BRANDED = /^(Binance|Coinbase|Bybit|Kraken|Bitget|OKX|Bitfinex|Gemini)\b/i;
+
+/** A wrapped or staked product, named as one. */
+const WRAPPED_WORD = /\b(wrapped|staked|staking)\b/i;
+
 /** Whether a protocol records no token at all. */
 export function isPreToken(p: SnapshotProtocol): boolean {
   return p.mcap_usd === null && p.gecko_id === null && p.symbol === null;
 }
 
-/** Whether a protocol is one the board may rank: pre-token, not an exchange, not a versioned pool. */
-export function isRankable(p: SnapshotProtocol): boolean {
-  return isPreToken(p) && p.category !== 'CEX' && !VERSIONED.test(p.name);
+/**
+ * Whether a protocol is one the board may rank: pre-token, and a launch candidate — not an
+ * exchange, not a versioned pool, not a bridge, wrapped or staked product, not exchange-branded.
+ * The rule is the snapshot's own watchlist rule, applied uniformly; no name is special-cased.
+ */
+export function isLaunchable(p: SnapshotProtocol): boolean {
+  return (
+    isPreToken(p) &&
+    !EXCLUDED_CATEGORIES.has(p.category ?? '') &&
+    !WRAPPED_WORD.test(p.name) &&
+    !EXCHANGE_BRANDED.test(p.name) &&
+    !VERSIONED.test(p.name)
+  );
 }
 
 /** The snapshot's protocol by slug. */
@@ -313,10 +345,10 @@ export function buildBoard(
     const p = index.get(slug);
     if (p !== undefined) chosen.set(slug, p);
   }
-  // The early radar: every rankable pre-token protocol outside the watchlist, all of them — no
+  // The early radar: every launchable pre-token protocol outside the watchlist, all of them — no
   // arbitrary cap. A chosen protocol stays chosen.
   for (const p of snapshot.protocols) {
-    if (!chosen.has(p.slug) && isRankable(p)) chosen.set(p.slug, p);
+    if (!chosen.has(p.slug) && isLaunchable(p)) chosen.set(p.slug, p);
   }
 
   const scored = [...chosen.values()].map((p) => {
